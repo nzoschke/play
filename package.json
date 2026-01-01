@@ -1,0 +1,17 @@
+{
+  "name": "play-experiments",
+  "version": "1.0.0",
+  "description": "Click counter experiments with branch-based QA deployments",
+  "scripts": {
+    "serve": "npx serve .",
+    "serve:experiment": "npx serve ./experiments",
+    "deploy:preview": "node scripts/deploy-preview.js",
+    "list:experiments": "node scripts/list-experiments.js"
+  },
+  "keywords": [
+    "experiments",
+    "web-components",
+    "qa-deployment"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,20 @@
+{
+  "experiments": {
+    "baseline": {
+      "name": "Baseline",
+      "description": "Original click counter design - control group",
+      "status": "active"
+    },
+    "variant-a": {
+      "name": "Blue Theme",
+      "description": "Click counter with blue color scheme",
+      "status": "active"
+    },
+    "variant-b": {
+      "name": "Animated Green",
+      "description": "Click counter with green theme and click animation",
+      "status": "active"
+    }
+  },
+  "defaultExperiment": "baseline"
+}

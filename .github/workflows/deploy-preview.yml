@@ -1,0 +1,204 @@
+name: Deploy Preview
+
+on:
+  push:
+    branches:
+      - '**'
+      - '!main'
+      - '!master'
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  pull-requests: write
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get branch name
+        id: branch
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BRANCH_NAME="${{ github.head_ref }}"
+          else
+            BRANCH_NAME="${{ github.ref_name }}"
+          fi
+          # Sanitize branch name for use in URLs (replace / with -)
+          SAFE_BRANCH=$(echo "$BRANCH_NAME" | sed 's/\//-/g' | tr '[:upper:]' '[:lower:]')
+          echo "name=$BRANCH_NAME" >> $GITHUB_OUTPUT
+          echo "safe_name=$SAFE_BRANCH" >> $GITHUB_OUTPUT
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build preview
+        run: |
+          mkdir -p dist/preview/${{ steps.branch.outputs.safe_name }}
+
+          # Copy root files
+          cp -r index.html click-counter.js dist/preview/${{ steps.branch.outputs.safe_name }}/
+
+          # Copy experiments if they exist
+          if [ -d "experiments" ]; then
+            cp -r experiments dist/preview/${{ steps.branch.outputs.safe_name }}/
+          fi
+
+          # Create an index page for this preview
+          cat > dist/preview/${{ steps.branch.outputs.safe_name }}/preview-index.html << 'EOF'
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>QA Preview - ${{ steps.branch.outputs.name }}</title>
+            <style>
+              body {
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                max-width: 800px;
+                margin: 0 auto;
+                padding: 40px 20px;
+                background: #f9fafb;
+              }
+              h1 { color: #111827; }
+              .branch-badge {
+                display: inline-block;
+                background: #8b5cf6;
+                color: white;
+                padding: 4px 12px;
+                border-radius: 20px;
+                font-size: 14px;
+                margin-bottom: 20px;
+              }
+              .card {
+                background: white;
+                border-radius: 8px;
+                padding: 20px;
+                margin: 10px 0;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+              }
+              .card h3 { margin-top: 0; }
+              a {
+                color: #3b82f6;
+                text-decoration: none;
+              }
+              a:hover { text-decoration: underline; }
+              .experiment-list {
+                list-style: none;
+                padding: 0;
+              }
+              .experiment-list li {
+                padding: 10px 0;
+                border-bottom: 1px solid #e5e7eb;
+              }
+              .experiment-list li:last-child {
+                border-bottom: none;
+              }
+              .status {
+                display: inline-block;
+                padding: 2px 8px;
+                border-radius: 4px;
+                font-size: 12px;
+                background: #10b981;
+                color: white;
+              }
+            </style>
+          </head>
+          <body>
+            <span class="branch-badge">QA Preview</span>
+            <h1>Branch: ${{ steps.branch.outputs.name }}</h1>
+
+            <div class="card">
+              <h3>Main Application</h3>
+              <p><a href="index.html">View Click Counter (Root)</a></p>
+            </div>
+
+            <div class="card">
+              <h3>Experiments</h3>
+              <ul class="experiment-list">
+                <li>
+                  <strong>Baseline</strong> <span class="status">Active</span><br>
+                  <a href="experiments/baseline/index.html">View Baseline Experiment</a>
+                </li>
+                <li>
+                  <strong>Variant A - Blue Theme</strong> <span class="status">Active</span><br>
+                  <a href="experiments/variant-a/index.html">View Variant A</a>
+                </li>
+                <li>
+                  <strong>Variant B - Animated Green</strong> <span class="status">Active</span><br>
+                  <a href="experiments/variant-b/index.html">View Variant B</a>
+                </li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <h3>Deployment Info</h3>
+              <p><strong>Commit:</strong> <code>${{ github.sha }}</code></p>
+              <p><strong>Deployed:</strong> <span id="deploy-time"></span></p>
+              <script>
+                document.getElementById('deploy-time').textContent = new Date().toISOString();
+              </script>
+            </div>
+          </body>
+          </html>
+          EOF
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          destination_dir: .
+          keep_files: true
+
+      - name: Comment on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branchName = '${{ steps.branch.outputs.safe_name }}';
+            const repoName = context.repo.repo;
+            const owner = context.repo.owner;
+
+            const previewUrl = `https://${owner}.github.io/${repoName}/preview/${branchName}/preview-index.html`;
+
+            const body = `## 🚀 QA Preview Deployed
+
+            Your changes have been deployed for QA review:
+
+            **Preview URL:** ${previewUrl}
+
+            ### Experiments Available:
+            - [Baseline](https://${owner}.github.io/${repoName}/preview/${branchName}/experiments/baseline/index.html)
+            - [Variant A - Blue Theme](https://${owner}.github.io/${repoName}/preview/${branchName}/experiments/variant-a/index.html)
+            - [Variant B - Animated Green](https://${owner}.github.io/${repoName}/preview/${branchName}/experiments/variant-b/index.html)
+
+            ---
+            *Deployed from commit: \`${{ github.sha }}\`*`;
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: body
+            });
+
+      - name: Output preview URL
+        run: |
+          echo "## Preview Deployed! 🚀" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Branch:** ${{ steps.branch.outputs.name }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Preview URL:** https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/preview/${{ steps.branch.outputs.safe_name }}/preview-index.html" >> $GITHUB_STEP_SUMMARY
