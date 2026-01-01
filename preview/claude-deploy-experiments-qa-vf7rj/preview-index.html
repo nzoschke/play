@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QA Preview - claude/deploy-experiments-qa-VF7RJ</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 40px 20px;
+      background: #f9fafb;
+    }
+    h1 { color: #111827; }
+    .branch-badge {
+      display: inline-block;
+      background: #8b5cf6;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 10px 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .card h3 { margin-top: 0; }
+    a {
+      color: #3b82f6;
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+    .experiment-list {
+      list-style: none;
+      padding: 0;
+    }
+    .experiment-list li {
+      padding: 10px 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .experiment-list li:last-child {
+      border-bottom: none;
+    }
+    .status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      background: #10b981;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <span class="branch-badge">QA Preview</span>
+  <h1>Branch: claude/deploy-experiments-qa-VF7RJ</h1>
+
+  <div class="card">
+    <h3>Main Application</h3>
+    <p><a href="index.html">View Click Counter (Root)</a></p>
+  </div>
+
+  <div class="card">
+    <h3>Experiments</h3>
+    <ul class="experiment-list">
+      <li>
+        <strong>Baseline</strong> <span class="status">Active</span><br>
+        <a href="experiments/baseline/index.html">View Baseline Experiment</a>
+      </li>
+      <li>
+        <strong>Variant A - Blue Theme</strong> <span class="status">Active</span><br>
+        <a href="experiments/variant-a/index.html">View Variant A</a>
+      </li>
+      <li>
+        <strong>Variant B - Animated Green</strong> <span class="status">Active</span><br>
+        <a href="experiments/variant-b/index.html">View Variant B</a>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Deployment Info</h3>
+    <p><strong>Commit:</strong> <code>34defa9a46ff0a0d36d6aaf0c0590b5061b91f65</code></p>
+    <p><strong>Deployed:</strong> <span id="deploy-time"></span></p>
+    <script>
+      document.getElementById('deploy-time').textContent = new Date().toISOString();
+    </script>
+  </div>
+</body>
+</html>
